@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>忘れ物チェック</title>
+<meta name="theme-color" content="#ffd23f">
+<meta name="description" content="出かける前の持ち物と戸締まりを確認するチェックリスト">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, a thing you glance at by the front door
+   IDEA: a key tag hanging on the door — punched hole, string, big tick boxes
+   PICTURE: the tag itself is the checklist, with a large count of what's left
+   COLOUR and TYPE: sunflower yellow tag, near-black ink, tomato for "missing"; M PLUS Rounded 1c
+   LAYOUT: list tabs on top, the tag in one calm column, add field at its foot */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ee,#16150f);--ink:light-dark(#1d1b16,#f4efe2);--tag:light-dark(#ffd23f,#e9b917);--tagink:#1d1b16;--soft:light-dark(#efe8d6,#2a281f);--mute:light-dark(#6d6656,#b3ab97);--red:#e8553d;--card:light-dark(#fffdf6,#fff6d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0}
+#install{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--tag);color:var(--tagink);font-weight:800}
+#install[hidden]{display:none}
+.backup{margin-top:24px;border-top:2px solid var(--soft);padding-top:12px}
+.backup summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.backup p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
+.backup .row{display:flex;flex-wrap:wrap;gap:8px}
+.backup label.ghost{display:inline-flex;align-items:center;cursor:pointer}
+.backup input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.backup .msg{min-height:1.5em;font-size:14px;margin-top:8px}
+h1{font-size:22px;font-weight:800;margin:0 0 12px;line-height:1.2}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:700;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs .add{border-style:dashed;color:var(--mute);border-color:var(--mute)}
+.tagbox{position:relative;margin-top:26px}
+.string{position:absolute;left:50%;top:-30px;width:2px;height:44px;background:var(--mute);transform:translateX(-50%)}
+.tag{position:relative;background:var(--tag);color:var(--tagink);border-radius:28px 28px 22px 22px;padding:36px 20px 22px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 18px 36px -18px rgba(80,60,0,.45)}
+.hole{position:absolute;left:50%;top:12px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.25)}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.name{font-size:28px;font-weight:800;line-height:1.1;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.count{text-align:right;line-height:1}
+.count b{font-size:clamp(44px,12vw,60px);font-weight:800;font-variant-numeric:tabular-nums}
+.count span{display:block;font-size:14px;font-weight:700;margin-top:4px}
+.bar{height:10px;border-radius:99px;background:rgba(0,0,0,.12);margin:14px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tagink);border-radius:99px;transition:width .3s}
+.done{background:var(--tagink);color:#ffd23f;border-radius:14px;padding:12px 14px;font-weight:800;margin-bottom:14px;text-align:center}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:14px;padding:4px 4px 4px 6px}
+li.on{background:rgba(255,255,255,.35)}
+.chk{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 8px;background:none;border:0;text-align:left;color:var(--tagink);font-size:17px;font-weight:700}
+.box{flex:none;width:30px;height:30px;border-radius:9px;border:3px solid var(--tagink);display:grid;place-items:center;background:#fff}
+.on .box{background:var(--tagink)}
+.box svg{width:18px;height:18px;opacity:0}.on .box svg{opacity:1}
+.on .txt{text-decoration:line-through;opacity:.55}
+.txt{overflow-wrap:anywhere}
+.ic{flex:none;width:44px;height:44px;border:0;background:none;border-radius:10px;color:var(--tagink);opacity:.55;display:grid;place-items:center}
+.ic:hover{opacity:1;background:rgba(0,0,0,.07)}
+.ic svg{width:20px;height:20px}
+.edit{flex:1;min-height:44px;font-size:16px;border:2px solid var(--tagink);border-radius:10px;padding:0 10px;background:#fff;color:var(--tagink)}
+form.addi{display:flex;gap:8px;margin-top:14px}
+form.addi input{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--tagink);background:rgba(255,255,255,.6);padding:0 12px;font-size:16px;color:var(--tagink)}
+form.addi button,.btn{min-height:48px;padding:0 16px;border-radius:12px;border:0;background:var(--tagink);color:#ffd23f;font-weight:800;white-space:nowrap}
+.empty{background:var(--card);border-radius:14px;padding:18px;text-align:center;color:#6d6656}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--soft);background:transparent;font-weight:700;color:var(--ink)}
+.ghost.danger{color:var(--red)}
+.ghost:disabled{opacity:.4;cursor:default}
+.status{margin-top:16px;font-size:13px;color:var(--mute)}
+.rename{display:flex;gap:8px;width:100%}
+.rename input{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--tagink);padding:0 12px;font-size:18px;font-weight:700;background:#fff;color:var(--tagink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
+.toast button{min-height:40px;border:0;border-radius:10px;padding:0 14px;background:#ffd23f;color:#1d1b16;font-weight:800}
+.toast[hidden]{display:none}
+.confirm{margin-top:10px;background:var(--soft);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.confirm p{margin:0;flex:1 1 200px}
+@media (prefers-reduced-motion:no-preference){.tag.pop{animation:pop .5s ease}@keyframes pop{0%{transform:rotate(0)}30%{transform:rotate(-2.5deg)}60%{transform:rotate(1.5deg)}100%{transform:rotate(0)}}.tag{transform-origin:50% -30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>忘れ物チェック</h1><button type="button" id="install" hidden>ホーム画面に追加</button></div>
+  <nav class="tabs" id="tabs" aria-label="リスト"></nav>
+  <div class="tagbox"><div class="string"></div>
+    <section class="tag" id="tag" aria-live="polite"><div class="hole"></div><div id="body"></div></section>
+  </div>
+  <div class="tools" id="tools"></div>
+  <div id="confirm"></div>
+  <p class="status" id="status">読み込み中…</p>
+  <details class="backup">
+    <summary>バックアップ（機種変更のときに）</summary>
+    <p>リストはこのスマホの中だけに保存されています。機種変更やアプリを消す前に、ファイルに書き出しておくと、新しいスマホで読み込んで元に戻せます。</p>
+    <div class="row">
+      <button type="button" class="ghost" id="exportB">ファイルに書き出す</button>
+      <label class="ghost" for="importF">ファイルから読み込む</label>
+      <input type="file" id="importF" accept=".json,application/json">
+    </div>
+    <div class="msg" id="bmsg" role="status"></div>
+  </details>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="undo" type="button">元に戻す</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=()=>Math.random().toString(36).slice(2,10);
+const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const START=[
+  ['おでかけ前',['スマホ','財布','鍵','定期券・ICカード','ハンカチ・ティッシュ','モバイルバッテリー']],
+  ['家を出る前',['ガスの元栓','エアコン・照明','窓の戸締まり','玄関の鍵']],
+  ['仕事・学校',['社員証・学生証','パソコン・充電器','筆記用具','手帳・資料','お弁当・水筒']],
+  ['旅行',['チケット・予約確認','着替え','歯ブラシ・洗面用具','常備薬','充電器','保険証','折りたたみ傘']]
+];
+const fresh=()=>{const lists=START.map(([name,its])=>({id:nid(),name,items:its.map(t=>({id:nid(),t,d:false}))}));return {v:1,cur:lists[0].id,lists}};
+const LK='wasuremono-v1';
+let S=null;try{S=JSON.parse(localStorage.getItem(LK))}catch(e){}
+if(!S||!Array.isArray(S.lists))S=fresh();
+let editing=null,renaming=false,confirmDel=false,undoData=null,toastT=0;
+
+const cur=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
+
+function render(){
+  const L=cur();
+  $('tabs').innerHTML=S.lists.map(l=>{const left=l.items.filter(i=>!i.d).length;return `<button type="button" data-tab="${esc(l.id)}" aria-pressed="${L&&l.id===L.id}">${esc(l.name)}${l.items.length&&!left?' ✓':''}</button>`}).join('')+'<button type="button" class="add" data-act="newlist">＋ リスト追加</button>';
+  if(!L){$('body').innerHTML='<div class="empty">リストがありません。「＋ リスト追加」から作りましょう。</div>';$('tools').innerHTML='';$('confirm').innerHTML='';return}
+  const n=L.items.length,done=L.items.filter(i=>i.d).length,left=n-done;
+  const head=renaming
+    ?`<form class="rename" id="renameF"><input id="renameI" value="${esc(L.name)}" maxlength="30" aria-label="リスト名"><button class="btn">決定</button></form>`
+    :`<h2 class="name">${esc(L.name)}</h2><div class="count"><b>${left}</b><span>${n?(left?'あと '+left+' 個':'全部OK'):'0 個'}</span></div>`;
+  $('body').innerHTML=`<div class="head">${head}</div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="チェック済み"><i style="width:${n?done/n*100:0}%"></i></div>
+    ${n&&!left?'<div class="done">全部そろいました。いってらっしゃい！</div>':''}
+    ${n?'<ul>'+L.items.map(i=>editing===i.id
+      ?`<li><form class="rename" data-editf="${esc(i.id)}"><input class="edit" value="${esc(i.t)}" maxlength="60" aria-label="項目名を編集"><button class="btn">保存</button></form></li>`
+      :`<li class="${i.d?'on':''}"><button type="button" class="chk" data-tog="${esc(i.id)}" aria-pressed="${i.d}"><span class="box">${TICK}</span><span class="txt">${esc(i.t)}</span></button><button type="button" class="ic" data-edit="${esc(i.id)}" aria-label="${esc(i.t)}を編集">${PEN}</button><button type="button" class="ic" data-del="${esc(i.id)}" aria-label="${esc(i.t)}を削除">${DEL}</button></li>`).join('')+'</ul>'
+      :'<div class="empty">まだ項目がありません。下の欄から追加してください。</div>'}
+    <form class="addi" id="addF"><input id="addI" placeholder="持ち物を追加（例：イヤホン）" maxlength="60" aria-label="追加する持ち物"><button>追加</button></form>`;
+  $('tools').innerHTML=`<button type="button" class="ghost" data-act="reset" ${done?'':'disabled'}>チェックを全部外す</button><button type="button" class="ghost" data-act="rename">名前を変更</button><button type="button" class="ghost danger" data-act="dellist">このリストを削除</button>`;
+  $('confirm').innerHTML=confirmDel?`<div class="confirm"><p>「${esc(L.name)}」を削除しますか？</p><button type="button" class="btn" data-act="dellistok">削除する</button><button type="button" class="ghost" data-act="cancel">やめる</button></div>`:'';
+  const f=document.querySelector('[data-editf] input')||(renaming&&$('renameI'));if(f){f.focus();f.select()}
+}
+
+function toast(msg,undo){undoData=undo;$('toastMsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;undoData=null},5000)}
+
+function change(fn){fn();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}render();queueSave()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const L=cur();
+  if(b.dataset.tab){S.cur=b.dataset.tab;editing=null;renaming=false;confirmDel=false;change(()=>{});return}
+  if(b.dataset.tog){const it=L.items.find(i=>i.id===b.dataset.tog);const was=L.items.every(i=>i.d);change(()=>it.d=!it.d);if(!was&&L.items.every(i=>i.d)){const t=$('tag');t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop')}return}
+  if(b.dataset.edit){editing=b.dataset.edit;render();return}
+  if(b.dataset.del){const ix=L.items.findIndex(i=>i.id===b.dataset.del);const it=L.items[ix];change(()=>L.items.splice(ix,1));toast(`「${it.t}」を削除しました`,()=>change(()=>L.items.splice(Math.min(ix,L.items.length),0,it)));return}
+  const a=b.dataset.act;if(!a)return;
+  if(a==='reset'){const prev=L.items.map(i=>i.d);change(()=>L.items.forEach(i=>i.d=false));toast('チェックを外しました',()=>change(()=>L.items.forEach((i,k)=>i.d=!!prev[k])))}
+  else if(a==='rename'){renaming=true;confirmDel=false;render()}
+  else if(a==='dellist'){confirmDel=true;render()}
+  else if(a==='cancel'){confirmDel=false;render()}
+  else if(a==='dellistok'){const ix=S.lists.indexOf(L);confirmDel=false;change(()=>{S.lists.splice(ix,1);S.cur=(S.lists[Math.max(0,ix-1)]||{}).id});toast(`「${L.name}」を削除しました`,()=>change(()=>{S.lists.splice(ix,0,L);S.cur=L.id}))}
+  else if(a==='newlist'){const l={id:nid(),name:'新しいリスト',items:[]};renaming=true;confirmDel=false;change(()=>{S.lists.push(l);S.cur=l.id})}
+});
+$('undo').addEventListener('click',()=>{const u=undoData;$('toast').hidden=true;undoData=null;if(u)u()});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const L=cur();const f=e.target;
+  if(f.id==='addF'){const v=$('addI').value.trim();if(!v)return;change(()=>L.items.push({id:nid(),t:v,d:false}));$('addI').focus()}
+  else if(f.id==='renameF'){const v=$('renameI').value.trim();renaming=false;change(()=>{if(v)L.name=v})}
+  else if(f.dataset.editf){const v=f.querySelector('input').value.trim();const it=L.items.find(i=>i.id===f.dataset.editf);editing=null;change(()=>{if(v&&it)it.t=v})}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(editing||renaming)){editing=null;renaming=false;render()}});
+
+/* ---- 保存：このスマホの中（localStorage）に保存 ---- */
+const status=t=>$('status').textContent=t;
+function queueSave(){}
+function validState(d){return d&&Array.isArray(d.lists)&&d.lists.every(l=>l&&typeof l.name==='string'&&Array.isArray(l.items)&&l.items.every(i=>i&&typeof i.t==='string'))}
+render();
+try{localStorage.setItem(LK+'-test','1');localStorage.removeItem(LK+'-test');status('このスマホの中に自動で保存しています')}
+catch(e){status('このブラウザでは保存ができません（シークレットモードなど）。閉じると元に戻ります')}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+/* バックアップ */
+const bmsg=t=>$('bmsg').textContent=t;
+$('exportB').addEventListener('click',()=>{
+  try{
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    const d=new Date(),p=n=>String(n).padStart(2,'0');
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`wasuremono-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    bmsg('書き出しました。「ダウンロード」フォルダを確認してください');
+  }catch(e){bmsg('書き出しに失敗しました')}
+});
+$('importF').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!validState(d))throw 0;
+    d.lists.forEach(l=>{l.id=String(l.id||nid());l.items.forEach(i=>{i.id=String(i.id||nid());i.d=!!i.d})});
+    const prev=S;editing=null;renaming=false;confirmDel=false;
+    change(()=>{S={v:1,cur:String(d.cur||''),lists:d.lists}});
+    toast('バックアップを読み込みました',()=>change(()=>{S=prev}));bmsg('');
+  }catch(err){bmsg('このファイルは読み込めませんでした（書き出したバックアップを選んでください）')}
+});
+
+/* ホーム画面に追加ボタン（Androidのchromeで表示） */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+$('install').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('install').hidden=true});
+window.addEventListener('appinstalled',()=>{$('install').hidden=true});
+
+/* オフライン対応 */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
